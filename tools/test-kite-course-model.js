@@ -19,6 +19,8 @@ scriptBlocks.forEach((script, index) => new vm.Script(script, { filename: 'inlin
 assert(!/UIDO_OVERSTONE|HOLE_META|course-source-model\.js|course-layer\.js/.test(html),
   'shared screen still contains course-specific source references');
 const pkg = context.KITE_COURSE_PACKAGE;
+const nativePkg = JSON.parse(fs.readFileSync('overstone/course-package.json', 'utf8'));
+assert.deepStrictEqual(nativePkg, pkg, 'native and web course package representations must match');
 assert(html.includes('KiteAndroid.updateYardages'), 'page must refresh background yardage snapshot');
 assert(html.includes('KiteAndroid.speakYardages'), 'page must retain spoken yardage action');
 assert.strictEqual(pkg.schemaVersion, 1);
