@@ -1,0 +1,40 @@
+name: Overstone Fixture Acceptance QA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'course-models/source-normalized/overstone-source-normalized-v0.1.json'
+      - 'course-models/canonical/overstone-park-v1.json'
+      - 'course-models/canonical-course.schema.json'
+      - 'course_green_data.json'
+      - 'tools/course-model/build_overstone_canonical_from_normalized.py'
+      - 'course-models/overstone-park-v0.1.json'
+      - 'tools/course-model/validate_overstone_fixture.py'
+      - 'tools/course-model/build_canonical_course.py'
+      - 'tools/course-model/test_build_canonical_course.py'
+      - 'tools/course-model/build_course_packet.py'
+      - 'tools/course-model/load_course_packet.py'
+      - 'tools/course-model/test_course_packet_builder.py'
+      - 'course-packages/schema/uido-course-packet-manifest-v0.1.schema.json'
+      - '.github/workflows/overstone-fixture-qa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fixture-acceptance:
+    name: Validate pinned Overstone source and canonical draft
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Install schema validator
+        run: python3 -m pip install --disable-pip-version-check jsonschema==4.23.0
+      - name: Run deterministic fixture acceptance checks
+        run: python3 tools/course-model/validate_overstone_fixture.py
+      - name: Test canonical publication gates
+        run: python3 tools/course-model/test_build_canonical_course.py
+      - name: Test packet manifest, draft gate and reference loader
+        run: python3 tools/course-model/test_course_packet_builder.py

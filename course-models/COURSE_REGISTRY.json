@@ -1,0 +1,175 @@
+{
+  "schema_version": "uido.course-registry.v0.2",
+  "courses": {
+    "overstone-park": {
+      "name": "Overstone Park Golf Club",
+      "holes": 18,
+      "par": 72,
+      "boundary": {
+        "west": -0.8266019,
+        "south": 52.275546,
+        "east": -0.807619,
+        "north": 52.2862605,
+        "crs": "EPSG:4326"
+      },
+      "source_manifest": "course-models/OVERSTONE_SOURCE_MANIFEST.json",
+      "acquisition": {
+        "aerial": {
+          "preferred_year": "2013",
+          "preferred_resolution_m": 0.25
+        },
+        "lidar": {
+          "max_resolution_m": 1
+        }
+      }
+    },
+    "poult-wood": {
+      "name": "Poult Wood Golf Course - 18 Hole",
+      "holes": 18,
+      "par": 68,
+      "boundary": {
+        "west": 0.2958967,
+        "south": 51.2184284,
+        "east": 0.3095094,
+        "north": 51.2276149,
+        "crs": "EPSG:4326"
+      },
+      "source_manifest": "course-models/POULT_WOOD_SOURCE_MANIFEST.json",
+      "acquisition": {
+        "aerial": {
+          "preferred_year": "2013",
+          "preferred_resolution_m": 0.25
+        },
+        "lidar": {
+          "max_resolution_m": 1
+        }
+      }
+    },
+    "northampton": {
+      "identity": {
+        "uido_id": "uido-course-155908ce-4995-5906-a11b-d59a559dcae3",
+        "provider": "golfcourseapi",
+        "provider_id": "51sjdksg"
+      },
+      "name": "Northampton",
+      "club_name": "Northampton Golf Club",
+      "holes": 18,
+      "par": 72,
+      "location": {
+        "latitude": 52.27360729999999,
+        "longitude": -0.9750302,
+        "city": "Northampton",
+        "state": "NTH",
+        "country": "United Kingdom"
+      },
+      "lifecycle": {
+        "status": "registered"
+      },
+      "scorecard_packet": "course-models/scorecards/51sjdksg.json",
+      "boundary": {
+        "west": -0.9923791,
+        "south": 52.2705607,
+        "east": -0.9701698,
+        "north": 52.2786252,
+        "crs": "EPSG:4326"
+      },
+      "acquisition": {
+        "aerial": {
+          "preferred_year": "2013",
+          "preferred_resolution_m": 0.25
+        },
+        "lidar": {
+          "max_resolution_m": 1
+        }
+      }
+    },
+    "kettering": {
+      "identity": {
+        "uido_id": "uido-course-5017b6bb-1bba-5dc1-b792-2efc46e65950",
+        "provider": "golfcourseapi",
+        "provider_id": "gqws4dtx"
+      },
+      "name": "Kettering",
+      "club_name": "Kettering Golf Club",
+      "holes": 18,
+      "par": 69,
+      "scorecard_packet": "course-models/scorecards/gqws4dtx.json",
+      "location": {
+        "latitude": 52.3826484,
+        "longitude": -0.7331323,
+        "city": "Kettering",
+        "state": "NTH",
+        "country": "United Kingdom"
+      },
+      "lifecycle": {
+        "status": "registered"
+      }
+    },
+    "the-duchess": {
+      "identity": {
+        "uido_id": "uido-course-a7e119ee-4468-53d2-8c45-91a57b3e0f8f",
+        "provider": "golfcourseapi",
+        "provider_id": "gate54g1"
+      },
+      "name": "The Duchess",
+      "club_name": "Woburn Golf Club",
+      "holes": 18,
+      "par": 72,
+      "scorecard_packet": "course-models/scorecards/gate54g1.json",
+      "location": {
+        "latitude": null,
+        "longitude": null,
+        "city": "Milton Keynes, Buckinghamshire",
+        "state": "BKM",
+        "country": "United Kingdom"
+      },
+      "lifecycle": {
+        "status": "registered"
+      }
+    },
+    "marquess": {
+      "identity": {
+        "uido_id": "uido-course-c9f078ce-4c55-599f-ab88-c980278cf339",
+        "provider": "golfcourseapi",
+        "provider_id": "v08bjvm5"
+      },
+      "name": "Marquess",
+      "club_name": "Woburn Golf Club",
+      "holes": 18,
+      "par": 72,
+      "scorecard_packet": "course-models/scorecards/v08bjvm5.json",
+      "location": {
+        "latitude": null,
+        "longitude": null,
+        "city": "Milton Keynes, Buckinghamshire",
+        "state": "BKM",
+        "country": "United Kingdom"
+      },
+      "lifecycle": {
+        "status": "registered"
+      }
+    },
+    "dukes": {
+      "identity": {
+        "uido_id": "uido-course-034d78ea-8f86-5251-90c6-e2218dffd7a7",
+        "provider": "golfcourseapi",
+        "provider_id": "0t09a72x"
+      },
+      "name": "Dukes",
+      "club_name": "Woburn Golf Club",
+      "holes": 18,
+      "par": 72,
+      "scorecard_packet": "course-models/scorecards/0t09a72x.json",
+      "location": {
+        "latitude": null,
+        "longitude": null,
+        "city": "Milton Keynes, Buckinghamshire",
+        "state": "BKM",
+        "country": "United Kingdom"
+      },
+      "lifecycle": {
+        "status": "registered"
+      }
+    }
+  }
+}
