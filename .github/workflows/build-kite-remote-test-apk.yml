@@ -1,0 +1,64 @@
+name: Build Kite Remote Test APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout prototype branch
+        uses: actions/checkout@v4
+        with:
+          ref: prototype/bt1818-remote-input
+          fetch-depth: 1
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          yes | sdkmanager "platforms;android-35" "build-tools;35.0.0" >/dev/null
+      - name: Bundle Kite yardage test screen
+        working-directory: android/app
+        env:
+          SOURCE_COMMIT: ${{ github.sha }}
+        run: |
+          mkdir -p src/main/assets
+          cp ../../hawk.html src/main/assets/index.html
+          printf 'source_commit=%s\napp_id=com.uido.kiteremotetest\nscreen=hawk.html\n' "$SOURCE_COMMIT" > src/main/assets/build-info.txt
+      - name: Install Gradle 8.13
+        run: |
+          curl -fsSL https://services.gradle.org/distributions/gradle-8.13-bin.zip -o /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d /tmp
+      - name: Build debug APK
+        working-directory: android
+        run: /tmp/gradle-8.13/bin/gradle --no-daemon --stacktrace assembleDebug
+      - name: Verify separate package and yardage screen
+        env:
+          SOURCE_COMMIT: ${{ github.sha }}
+        run: |
+          set -e
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.uido.kiteremotetest'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "application-label:'Kite Remote Test'"
+          unzip -p "$APK" assets/index.html | grep -Fq 'DISTANCE TO FLAG'
+          unzip -p "$APK" assets/index.html | grep -Fq 'id="frontValue"'
+          unzip -p "$APK" assets/index.html | grep -Fq 'id="middleValue"'
+          unzip -p "$APK" assets/index.html | grep -Fq 'id="backValue"'
+          unzip -p "$APK" assets/build-info.txt | grep -Fxq "source_commit=$SOURCE_COMMIT"
+          sha256sum "$APK"
+      - name: Upload Kite Remote Test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kite-Remote-Test-${{ github.sha }}
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
