@@ -26,9 +26,13 @@ This is materially different from the standalone `hawk.html` test page. The Over
 
 ## Expected remote behaviour
 
-- While the Android activity is active, Volume Up/Down events are consumed by `MainActivity`; they should no longer change the phone's media/system volume.
-- Each event is written to Android Logcat under the tag `KiteRemoteInput`.
-- The event is also dispatched into the WebView as `kiteRemoteInput`, with `deviceName`, `deviceId`, `keyCode`, `keyName`, `scanCode`, `action`, `repeatCount`, `source` and `eventTime`.
+- While the Android activity is active, Volume Up/Down events from the named BT1818 device are consumed by `MainActivity`; they should not change the phone's media/system volume.
+- The phone's own volume buttons and other volume-key devices are not consumed and retain normal behaviour.
+- On the first BT1818 key-down, the WebView checks that live GPS follow has a current fix, calculates green front/middle/back distances, and calls the Android text-to-speech bridge.
+- Android TextToSpeech speaks in the order: back, middle, front, with yards stated. The current implementation uses the device's UK English TTS voice and normal speech rate.
+- If GPS is not active or has no current fix, no yardage is spoken; the status panel asks the golfer to obtain a live GPS fix.
+- BT1818 events are written to Android Logcat under the tag `KiteRemoteInput`.
+- Each event is dispatched into the WebView as `kiteRemoteInput`, with `deviceName`, `deviceId`, `keyCode`, `keyName`, `scanCode`, `action`, `repeatCount`, `source` and `eventTime`.
 - A short toast appears on the initial key-down to make a physical press visible during the test.
 
 ## Test procedure
@@ -37,13 +41,17 @@ This is materially different from the standalone `hawk.html` test page. The Over
 2. Open Kite Remote Test. It should load the Overstone hole view, not the root UiDo start screen or the manual yardage form.
 3. Allow location permission and press **GPS**. Wait for a live GPS fix and confirm the F/M/B values update.
 4. Press each remote button once.
-5. Confirm that phone volume does not change and that a toast identifies the input device and key.
-6. If available, inspect Logcat using the tag `KiteRemoteInput` and confirm down/up events, scan code and device ID.
-7. Repeat with the phone locked and with Kite in the background. Record the result separately; this prototype does not claim to support either state.
+5. Confirm the phone's own volume buttons still work while Kite is open.
+6. Press either BT1818 button. Confirm the remote toast appears and that headphones or the phone speaker speak back, middle, then front yardages.
+7. Turn GPS off and press the remote. Confirm no tee-based or stale yardages are spoken and the status panel asks for a live GPS fix.
+8. If available, inspect Logcat using the tag `KiteRemoteInput` and confirm BT1818 down/up events, scan code and device ID.
+9. Repeat with the phone locked and with Kite in the background. Record the result separately; this prototype does not claim to support either state.
 
 ## Known limits
 
 - Android only delivers keys to an activity when it is eligible to receive foreground input. This implementation does not provide locked-screen or background input.
-- The current BT1818 reports both physical buttons as Volume Up, so the app cannot distinguish them yet.
+- The current BT1818 reports both physical buttons as Volume Up, so both buttons trigger the same spoken-yardage action.
+- The remote is currently identified by the input device name containing `BT1818`; a differently named replacement remote will need a configurable device profile.
+- Text-to-speech output follows Android's current audio routing. Bluetooth headphone routing must be verified on the target phone.
 - Some Android builds/devices may route volume keys outside the activity. If so, the real-device test will show that foreground interception is not sufficient for this remote.
 - No Bluetooth permission, pairing flow, service, accessibility service, or media-session behaviour is added.
