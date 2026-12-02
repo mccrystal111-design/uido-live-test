@@ -2,6 +2,7 @@ package com.uido.live;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.location.Criteria;
@@ -18,7 +19,6 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Toast;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -115,13 +115,7 @@ public class MainActivity extends Activity {
                 + " source=" + event.getSource()
         );
 
-        if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
-            Toast.makeText(
-                this,
-                "Kite remote: " + deviceName + " · " + keyName,
-                Toast.LENGTH_SHORT
-            ).show();
-        }
+        // No test popup; the spoken yardages are the confirmation.
 
         if (webView == null) {
             return;
