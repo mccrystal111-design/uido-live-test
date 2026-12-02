@@ -445,6 +445,9 @@ function updateRail(){
       {label:'M',gps:D.green_fmb&&D.green_fmb.middle},
       {label:'B',gps:D.green_fmb&&D.green_fmb.back}
     ];
+    if(gpsFollow&&gpsFix&&Date.now()-Number(gpsFix.timestamp)<=10000&&D.green_fmb&&D.green_fmb.front&&D.green_fmb.middle&&D.green_fmb.back&&window.KiteAndroid&&typeof window.KiteAndroid.updateYardages==='function'){
+      window.KiteAndroid.updateYardages(holeNumber,Math.round(yd(current,D.green_fmb.front)),Math.round(yd(current,D.green_fmb.middle)),Math.round(yd(current,D.green_fmb.back)));
+    }
     var greenHtml='<div class="rail-title">Green · F / M / B</div><div class="metric-row">'+pts.map(function(p){
       return '<div class="metric"><label>'+p.label+'</label><strong>'+((p.gps&&current)?Math.round(yd(current,p.gps)):'—')+'</strong></div>';
     }).join('')+'</div>';
