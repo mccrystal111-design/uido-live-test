@@ -9,6 +9,15 @@ for (const file of [
   'overstone/course-model.js',
   'overstone/hole-detection.js'
 ]) vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
+const html = fs.readFileSync('overstone/index.html', 'utf8');
+const scriptBlocks = html.split('<script').slice(1).map(block => {
+  const start = block.indexOf('>') + 1;
+  const end = block.indexOf('</script>');
+  return end >= start ? block.slice(start, end) : '';
+}).filter(Boolean);
+scriptBlocks.forEach((script, index) => new vm.Script(script, { filename: 'inline-script-' + index }));
+assert(!/UIDO_OVERSTONE|HOLE_META|course-source-model\\.js|course-layer\\.js/.test(html),
+  'shared screen still contains course-specific source references');
 const pkg = context.KITE_COURSE_PACKAGE;
 assert.strictEqual(pkg.schemaVersion, 1);
 assert.strictEqual(pkg.holes.length, 18);
@@ -32,4 +41,4 @@ assert.strictEqual(confirmed.reason, 'confirmed');
 assert.strictEqual(confirmed.holeNumber, h1.holeNumber);
 const lowAccuracy = detector.update(midpoint, 40);
 assert.strictEqual(lowAccuracy.reason, 'low-accuracy');
-console.log('Kite course package tests passed: schema, 18-hole dataset, green F/M/B, detector confirmation and accuracy gate.');
+console.log('Kite course package tests passed: page syntax, neutral references, schema, 18-hole dataset, green F/M/B, detector confirmation and accuracy gate.');
