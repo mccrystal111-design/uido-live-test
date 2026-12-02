@@ -20,3 +20,12 @@ Initial conservative thresholds: reject fixes above 20 m accuracy; require withi
 
 ## Locked-screen work is separate
 The BT1818 Activity key listener remains foreground-only. Background GPS and locked-screen remote-button delivery are separate Android capabilities and are not claimed by this course-model change. They will be developed and tested independently.
+
+
+## Background tracking and Bluetooth media controls (0.4)
+
+`GpsService` owns a location foreground service, UK English speech engine and Android MediaSession. While the round is active, it stores the latest GPS fix and the latest fresh green F/M/B snapshot. The screen refreshes the yardage snapshot as GPS changes; the service refuses to speak a snapshot older than 15 seconds. A persistent notification indicates that tracking is active.
+
+Compatible Bluetooth media clickers that emit `MEDIA_PLAY_PAUSE`, `MEDIA_PLAY` or `HEADSETHOOK` can request the latest spoken snapshot through the active media session. This does **not** make the BT1818's current `VOLUME_UP` key available while the Activity is locked: Android handles volume keys separately. BT1818 locked-screen support remains unverified and may require a different remote profile/device or an OS-level integration.
+
+The foreground service is started after fine-location permission is granted while the Activity is visible. Android battery-management policies may still restrict background execution; real-device testing is required before treating this as production-ready.
