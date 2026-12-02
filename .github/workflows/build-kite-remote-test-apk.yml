@@ -10,7 +10,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout prototype branch
+      - name: Checkout selected feature branch
         uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
@@ -26,16 +26,17 @@ jobs:
         run: |
           yes | sdkmanager --licenses >/dev/null || true
           yes | sdkmanager "platforms;android-35" "build-tools;35.0.0" >/dev/null
-      - name: Bundle Overstone live yardage screen
+      - name: Bundle course-neutral live yardage screen
         working-directory: android/app
         env:
           SOURCE_COMMIT: ${{ github.sha }}
         run: |
           mkdir -p src/main/assets
           cp ../../overstone/index.html src/main/assets/index.html
-          cp ../../overstone/course-layer.js src/main/assets/course-layer.js
-          cp ../../overstone/course-source-model.js src/main/assets/course-source-model.js
-          printf 'source_commit=%s\napp_id=com.uido.kiteremotetest\nscreen=overstone/index.html\n' "$SOURCE_COMMIT" > src/main/assets/build-info.txt
+          cp ../../overstone/course-package.js src/main/assets/course-package.js
+          cp ../../overstone/course-model.js src/main/assets/course-model.js
+          cp ../../overstone/hole-detection.js src/main/assets/hole-detection.js
+          printf 'source_commit=%s\napp_id=com.uido.kiteremotetest\nscreen=course-agnostic-overstone\n' "$SOURCE_COMMIT" > src/main/assets/build-info.txt
       - name: Install Gradle 8.13
         run: |
           curl -fsSL https://services.gradle.org/distributions/gradle-8.13-bin.zip -o /tmp/gradle.zip
@@ -67,9 +68,9 @@ jobs:
           node tools/test-kite-course-model.js
           unzip -p "$APK" assets/build-info.txt | grep -Fxq "source_commit=$SOURCE_COMMIT"
           sha256sum "$APK"
-      - name: Upload Kite Remote Test APK
+      - name: Upload Kite Course Feature APK
         uses: actions/upload-artifact@v4
         with:
-          name: Kite-Remote-Test-${{ github.sha }}
+          name: Kite-Course-Feature-${{ github.sha }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
