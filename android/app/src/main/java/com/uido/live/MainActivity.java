@@ -145,7 +145,6 @@ public class MainActivity extends Activity {
 
     private class KiteBridge {
         @JavascriptInterface
-        @JavascriptInterface
         public void updateYardages(int holeNumber, int front, int middle, int back) {
             Intent update = new Intent(MainActivity.this, GpsService.class)
                 .setAction(GpsService.ACTION_UPDATE_YARDAGES)
