@@ -179,9 +179,9 @@ public class MainActivity extends Activity {
 
     private class KiteBridge {
         @JavascriptInterface
-        public void speakYardages(int front, int middle, int back) {
-            String phrase = "Back " + back + " yards. Middle " + middle
-                + " yards. Front " + front + " yards.";
+        public void speakYardages(int holeNumber, int front, int middle, int back) {
+            String phrase = "Hole " + holeNumber + ". Back " + back
+                + ". Middle " + middle + ". Front " + front + ".";
             runOnUiThread(() -> {
                 if (speechReady) {
                     speak(phrase);
