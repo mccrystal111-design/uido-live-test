@@ -71,6 +71,8 @@ jobs:
           grep -Fq 'KEYCODE_MEDIA_PLAY_PAUSE' android/app/src/main/java/com/uido/live/GpsService.java
           grep -Fq 'KEYCODE_HEADSETHOOK' android/app/src/main/java/com/uido/live/GpsService.java
           grep -Fq 'age>15000L' android/app/src/main/java/com/uido/live/GpsService.java
+          grep -Fq 'refreshYardagesFromBackgroundGps' android/app/src/main/java/com/uido/live/GpsService.java
+          grep -Fq 'distanceYards' android/app/src/main/java/com/uido/live/GpsService.java
           if unzip -p "$APK" assets/index.html | grep -Eq 'UIDO_OVERSTONE|HOLE_META'; then
             echo "Course-specific globals remain in the shared screen"
             exit 1
