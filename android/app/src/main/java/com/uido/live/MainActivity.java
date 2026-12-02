@@ -4,12 +4,10 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
-import android.media.AudioAttributes;
 import android.location.Criteria;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Bundle;
-import android.speech.tts.TextToSpeech;
 import android.util.Log;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -34,9 +32,6 @@ public class MainActivity extends Activity {
     private WebView webView;
     private LocationManager lm;
     private LocationListener listener;
-    private TextToSpeech textToSpeech;
-    private boolean speechReady = false;
-    private String pendingSpeech;
 
     @Override
     public void onCreate(Bundle b) {
@@ -49,31 +44,7 @@ public class MainActivity extends Activity {
                 | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         );
 
-        textToSpeech = new TextToSpeech(this, status -> {
-            if (status == TextToSpeech.SUCCESS) {
-                int languageResult = textToSpeech.setLanguage(Locale.UK);
-                speechReady = languageResult != TextToSpeech.LANG_MISSING_DATA
-                    && languageResult != TextToSpeech.LANG_NOT_SUPPORTED;
-                if (speechReady) {
-                    textToSpeech.setSpeechRate(1.0f);
-                    textToSpeech.setAudioAttributes(
-                        new AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                            .build()
-                    );
-                    if (pendingSpeech != null) {
-                        speak(pendingSpeech);
-                        pendingSpeech = null;
-                    }
-                    Log.i(TAG, "Text-to-speech ready");
-                } else {
-                    Log.e(TAG, "UK English text-to-speech language unavailable");
-                }
-            } else {
-                Log.e(TAG, "Text-to-speech initialisation failed: " + status);
-            }
-        });
+        // Background GPS and speech are owned by GpsService.
 
         webView = new WebView(this);
         WebSettings s = webView.getSettings();
@@ -106,6 +77,7 @@ public class MainActivity extends Activity {
             );
         } else {
             startGps();
+            startBackgroundTracking();
         }
 
         webView.loadUrl("file:///android_asset/index.html");
@@ -179,37 +151,22 @@ public class MainActivity extends Activity {
 
     private class KiteBridge {
         @JavascriptInterface
+        @JavascriptInterface
+        public void updateYardages(int holeNumber, int front, int middle, int back) {
+            Intent update = new Intent(MainActivity.this, GpsService.class)
+                .setAction(GpsService.ACTION_UPDATE_YARDAGES)
+                .putExtra("hole", holeNumber).putExtra("front", front)
+                .putExtra("middle", middle).putExtra("back", back);
+            startService(update);
+        }
+
+        @JavascriptInterface
         public void speakYardages(int holeNumber, int front, int middle, int back) {
-            String phrase = "Hole " + holeNumber + ". Back " + back
-                + ". Middle " + middle + ". Front " + front + ".";
-            runOnUiThread(() -> {
-                if (speechReady) {
-                    speak(phrase);
-                } else {
-                    pendingSpeech = phrase;
-                    Toast.makeText(
-                        MainActivity.this,
-                        "Kite speech is still starting",
-                        Toast.LENGTH_SHORT
-                    ).show();
-                }
-            });
+            updateYardages(holeNumber, front, middle, back);
+            startService(new Intent(MainActivity.this, GpsService.class).setAction(GpsService.ACTION_SPEAK));
         }
     }
 
-    private void speak(String phrase) {
-        if (textToSpeech == null || !speechReady) {
-            pendingSpeech = phrase;
-            return;
-        }
-        textToSpeech.speak(
-            phrase,
-            TextToSpeech.QUEUE_FLUSH,
-            null,
-            "kite-yardages-" + System.currentTimeMillis()
-        );
-        Log.i(TAG, "Speaking yardages: " + phrase);
-    }
 
     @Override
     public void onRequestPermissionsResult(int r, String[] p, int[] g) {
@@ -218,7 +175,14 @@ public class MainActivity extends Activity {
             && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
                 == PackageManager.PERMISSION_GRANTED) {
             startGps();
+            startBackgroundTracking();
         }
+    }
+
+    private void startBackgroundTracking() {
+        Intent service = new Intent(this, GpsService.class).setAction(GpsService.ACTION_START);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) startForegroundService(service);
+        else startService(service);
     }
 
     private void startGps() {
@@ -253,11 +217,6 @@ public class MainActivity extends Activity {
             && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
                 == PackageManager.PERMISSION_GRANTED) {
             lm.removeUpdates(listener);
-        }
-        if (textToSpeech != null) {
-            textToSpeech.stop();
-            textToSpeech.shutdown();
-            textToSpeech = null;
         }
         super.onDestroy();
     }
