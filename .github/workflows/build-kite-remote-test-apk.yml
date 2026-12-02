@@ -63,7 +63,6 @@ jobs:
           unzip -p "$APK" assets/index.html | grep -Fq 'KITE_COURSE_HOLES'
           unzip -p "$APK" assets/index.html | grep -Fq 'KiteAndroid.updateYardages'
           unzip -p "$APK" assets/index.html | grep -Fq 'KiteAndroid.speakYardages'
-          unzip -p "$APK" assets/build-info.txt | grep -Fq '0.4-background-service' || true
           grep -Fq 'FOREGROUND_SERVICE_LOCATION' android/app/src/main/AndroidManifest.xml
           grep -Fq 'android:name=".GpsService"' android/app/src/main/AndroidManifest.xml
           grep -Fq 'MediaSession' android/app/src/main/java/com/uido/live/GpsService.java
