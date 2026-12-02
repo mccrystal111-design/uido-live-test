@@ -13,7 +13,7 @@ This prototype tests the existing BT1818 camera shutter remote as a foreground i
 
 ## Yardage screen
 
-The APK now packages the actual Overstone live course page supplied at:
+The APK now packages the course-neutral live course view. Overstone is supplied as the first course package at:
 
 `https://mccrystal111-design.github.io/uido-live-test/overstone/`
 
