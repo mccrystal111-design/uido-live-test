@@ -1009,6 +1009,10 @@ function speakLiveYardages(){
     document.getElementById('status').textContent='Press GPS and wait for a live fix before requesting yardages';
     return;
   }
+  if(Date.now()-Number(gpsFix.timestamp)>10000){
+    document.getElementById('status').textContent='GPS fix is stale · wait for an updated position';
+    return;
+  }
   if(!D.green_fmb||!D.green_fmb.front||!D.green_fmb.middle||!D.green_fmb.back){
     document.getElementById('status').textContent='Green yardages unavailable for this hole';
     return;
