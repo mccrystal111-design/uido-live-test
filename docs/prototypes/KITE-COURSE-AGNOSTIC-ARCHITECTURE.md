@@ -29,3 +29,6 @@ The BT1818 Activity key listener remains foreground-only. Background GPS and loc
 Compatible Bluetooth media clickers that emit `MEDIA_PLAY_PAUSE`, `MEDIA_PLAY` or `HEADSETHOOK` can request the latest spoken snapshot through the active media session. This does **not** make the BT1818's current `VOLUME_UP` key available while the Activity is locked: Android handles volume keys separately. BT1818 locked-screen support remains unverified and may require a different remote profile/device or an OS-level integration.
 
 The foreground service is started after fine-location permission is granted while the Activity is visible. Android battery-management policies may still restrict background execution; real-device testing is required before treating this as production-ready.
+
+
+The native background service reads the same versioned course package (JSON representation verified against the web package in the build test). It recalculates F/M/B distances from each accurate background GPS fix for the last selected/confirmed hole, so a compatible media-button clicker does not depend on the WebView continuing to execute after the screen locks. The currently selected hole is retained; native automatic hole transitions while locked are not yet implemented.
