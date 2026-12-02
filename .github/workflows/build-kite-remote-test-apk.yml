@@ -1,4 +1,4 @@
-name: Build Kite Remote Test APK
+name: Build Kite Course Feature APK
 
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ jobs:
       - name: Checkout prototype branch
         uses: actions/checkout@v4
         with:
-          ref: prototype/bt1818-remote-input
+          ref: ${{ github.ref }}
           fetch-depth: 1
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -21,7 +21,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
       - name: Install Android SDK
         run: |
           yes | sdkmanager --licenses >/dev/null || true
@@ -43,7 +43,7 @@ jobs:
       - name: Build debug APK
         working-directory: android
         run: /tmp/gradle-8.13/bin/gradle --no-daemon --stacktrace assembleDebug
-      - name: Verify separate package and live Overstone yardage screen
+      - name: Verify separate package and course-neutral yardage screen
         env:
           SOURCE_COMMIT: ${{ github.sha }}
         run: |
@@ -54,9 +54,17 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "application-label:'Kite Remote Test'"
           unzip -p "$APK" assets/index.html | grep -Fq 'Green · F / M / B'
           unzip -p "$APK" assets/index.html | grep -Fq 'id="gps"'
-          unzip -p "$APK" assets/index.html | grep -Fq 'course-source-model.js'
-          unzip -p "$APK" assets/course-source-model.js | grep -Fq 'green_fmb'
-          unzip -p "$APK" assets/course-layer.js | grep -Fq 'UIDO_OVERSTONE_COURSE'
+          unzip -p "$APK" assets/index.html | grep -Fq 'course-package.js'
+          unzip -p "$APK" assets/index.html | grep -Fq 'hole-detection.js'
+          unzip -p "$APK" assets/course-package.js | grep -Fq 'KITE_COURSE_PACKAGE'
+          unzip -p "$APK" assets/course-model.js | grep -Fq 'KITE_COURSE_HOLES'
+          unzip -p "$APK" assets/hole-detection.js | grep -Fq 'KiteHoleDetector'
+          unzip -p "$APK" assets/index.html | grep -Fq 'KITE_COURSE_HOLES'
+          if unzip -p "$APK" assets/index.html | grep -Eq 'UIDO_OVERSTONE|HOLE_META'; then
+            echo "Course-specific globals remain in the shared screen"
+            exit 1
+          fi
+          node tools/test-kite-course-model.js
           unzip -p "$APK" assets/build-info.txt | grep -Fxq "source_commit=$SOURCE_COMMIT"
           sha256sum "$APK"
       - name: Upload Kite Remote Test APK
