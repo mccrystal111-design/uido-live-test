@@ -32,6 +32,8 @@ public class GpsService extends Service {
     private MediaSession mediaSession;
     private android.speech.tts.TextToSpeech tts;
     private boolean ttsReady;
+    private boolean locationUpdatesStarted;
+    private String pendingSpeech;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final LocationListener listener = new LocationListener() {
         @Override public void onLocationChanged(Location location) {
@@ -82,6 +84,7 @@ public class GpsService extends Service {
                     tts.setAudioAttributes(new AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+                    if (pendingSpeech != null) { tts.speak(pendingSpeech, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "kite-background-ready"); pendingSpeech = null; }
                 }
             }
         });
@@ -127,7 +130,7 @@ public class GpsService extends Service {
             if (tts!=null && ttsReady) {
                 tts.speak(phrase,android.speech.tts.TextToSpeech.QUEUE_FLUSH,null,"kite-background-"+System.currentTimeMillis());
                 Log.i(TAG,"Background speech: "+phrase);
-            } else Log.w(TAG,"Speech engine is not ready");
+            } else { pendingSpeech=phrase; Log.w(TAG,"Speech engine is not ready; phrase queued"); }
         });
     }
 
@@ -146,9 +149,10 @@ public class GpsService extends Service {
     }
 
     private void startLocationUpdates() {
+        if(locationUpdatesStarted) return;
         if(manager==null) manager=(LocationManager)getSystemService(LOCATION_SERVICE);
         if(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED)return;
-        try { manager.requestLocationUpdates(LocationManager.GPS_PROVIDER,1000L,0.5f,listener); }
+        try { manager.requestLocationUpdates(LocationManager.GPS_PROVIDER,1000L,0.5f,listener); locationUpdatesStarted=true; }
         catch(SecurityException e){Log.e(TAG,"Location permission was revoked",e);}
     }
 
