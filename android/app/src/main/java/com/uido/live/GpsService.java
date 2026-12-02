@@ -19,6 +19,10 @@ import android.view.KeyEvent;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 
 public class GpsService extends Service {
     public static final String ACTION_START = "com.uido.kite.action.START_TRACKING";
@@ -34,15 +38,18 @@ public class GpsService extends Service {
     private boolean ttsReady;
     private boolean locationUpdatesStarted;
     private String pendingSpeech;
+    private JSONObject coursePackage;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final LocationListener listener = new LocationListener() {
         @Override public void onLocationChanged(Location location) {
-            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                .putLong("last_location_time", location.getTime())
+            android.content.SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+            prefs.edit().putLong("last_location_time", location.getTime())
                 .putString("last_lat", Double.toString(location.getLatitude()))
                 .putString("last_lon", Double.toString(location.getLongitude()))
-                .putFloat("last_accuracy", location.hasAccuracy() ? location.getAccuracy() : -1f)
-                .apply();
+                .putFloat("last_accuracy", location.hasAccuracy() ? location.getAccuracy() : -1f).apply();
+            if (location.hasAccuracy() && location.getAccuracy() <= 20f) {
+                refreshYardagesFromBackgroundGps(location, prefs);
+            }
             Log.d(TAG, "Background GPS fix accuracy=" + (location.hasAccuracy() ? location.getAccuracy() : -1));
         }
     };
@@ -50,6 +57,7 @@ public class GpsService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         createNotificationChannel();
+        loadCoursePackage();
         initialiseSpeech();
         initialiseMediaSession();
     }
@@ -71,6 +79,53 @@ public class GpsService extends Service {
         } else if (ACTION_SPEAK.equals(action)) speakLatestYardages();
         startLocationUpdates();
         return START_STICKY;
+    }
+
+
+    private void loadCoursePackage() {
+        try (InputStream input = getAssets().open("course-package.json");
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            coursePackage = new JSONObject(output.toString("UTF-8"));
+            Log.i(TAG, "Loaded course package " + coursePackage.optString("courseName"));
+        } catch (Exception e) {
+            Log.e(TAG, "Could not load course package for background yardages", e);
+        }
+    }
+
+    private void refreshYardagesFromBackgroundGps(Location location, android.content.SharedPreferences prefs) {
+        if (coursePackage == null) return;
+        int currentHole = prefs.getInt("hole", -1);
+        try {
+            JSONArray holes = coursePackage.getJSONArray("holes");
+            for (int i = 0; i < holes.length(); i++) {
+                JSONObject hole = holes.getJSONObject(i);
+                if (hole.optInt("holeNumber", -1) != currentHole) continue;
+                JSONObject green = hole.getJSONObject("green");
+                int front = distanceYards(location, green.getJSONArray("front"));
+                int middle = distanceYards(location, green.getJSONArray("middle"));
+                int back = distanceYards(location, green.getJSONArray("back"));
+                prefs.edit().putInt("front", front).putInt("middle", middle).putInt("back", back)
+                    .putLong("yardages_time", System.currentTimeMillis()).apply();
+                updatePlaybackState();
+                return;
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Could not calculate background green distances", e);
+        }
+    }
+
+    private int distanceYards(Location from, JSONArray target) throws Exception {
+        double lat1 = Math.toRadians(from.getLatitude());
+        double lat2 = Math.toRadians(target.getDouble(0));
+        double dLat = lat2 - lat1;
+        double dLon = Math.toRadians(target.getDouble(1) - from.getLongitude());
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+            + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        double metres = 6371000.0 * 2.0 * Math.atan2(Math.sqrt(a), Math.sqrt(1.0 - a));
+        return (int) Math.round(metres * 1.0936133);
     }
 
     private void initialiseSpeech() {
