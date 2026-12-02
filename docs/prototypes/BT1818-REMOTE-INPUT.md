@@ -29,7 +29,7 @@ This is materially different from the standalone `hawk.html` test page. The Over
 - While the Android activity is active, Volume Up/Down events from the named BT1818 device are consumed by `MainActivity`; they should not change the phone's media/system volume.
 - The phone's own volume buttons and other volume-key devices are not consumed and retain normal behaviour.
 - On the first BT1818 key-down, the WebView checks that live GPS follow has a current fix, calculates green front/middle/back distances, and calls the Android text-to-speech bridge.
-- Android TextToSpeech speaks in the order: back, middle, front, with yards stated. The current implementation uses the device's UK English TTS voice and normal speech rate.
+- Android TextToSpeech speaks: “Hole N. Back 156. Middle 147. Front 135.” The phrase includes the detected/selected hole number and omits repeated units. The current implementation uses the device's UK English TTS voice and normal speech rate.
 - If GPS is not active or has no current fix, no yardage is spoken; the status panel asks the golfer to obtain a live GPS fix.
 - BT1818 events are written to Android Logcat under the tag `KiteRemoteInput`.
 - Each event is dispatched into the WebView as `kiteRemoteInput`, with `deviceName`, `deviceId`, `keyCode`, `keyName`, `scanCode`, `action`, `repeatCount`, `source` and `eventTime`.
