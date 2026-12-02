@@ -48,7 +48,7 @@ jobs:
           set -e
           APK=android/app/build/outputs/apk/debug/app-debug.apk
           test -s "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.uido.kiteremotest'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.uido.kiteremotetest'"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "application-label:'Kite Remote Test'"
           unzip -p "$APK" assets/index.html | grep -Fq 'Green · F / M / B'
           unzip -p "$APK" assets/index.html | grep -Fq 'id="gps"'
