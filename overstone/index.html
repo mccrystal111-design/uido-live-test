@@ -1000,6 +1000,35 @@ document.getElementById('railToggle').onclick=function(){
   });
 };
 addEventListener('resize',function(){resizeCanvas();draw()});
+
+// A BT1818 press speaks only the live green front/middle/back distances.
+// Require an active GPS follow session so the tee fallback is never spoken
+// as though it were the golfer's current position.
+function speakLiveYardages(){
+  if(!gpsFollow||!gpsFix){
+    document.getElementById('status').textContent='Press GPS and wait for a live fix before requesting yardages';
+    return;
+  }
+  if(!D.green_fmb||!D.green_fmb.front||!D.green_fmb.middle||!D.green_fmb.back){
+    document.getElementById('status').textContent='Green yardages unavailable for this hole';
+    return;
+  }
+  var front=Math.round(yd(current,D.green_fmb.front));
+  var middle=Math.round(yd(current,D.green_fmb.middle));
+  var back=Math.round(yd(current,D.green_fmb.back));
+  if(window.KiteAndroid&&typeof window.KiteAndroid.speakYardages==='function'){
+    window.KiteAndroid.speakYardages(front,middle,back);
+    document.getElementById('status').textContent='Speaking · Back '+back+' · Middle '+middle+' · Front '+front+' yd';
+  }else{
+    document.getElementById('status').textContent='Spoken yardages unavailable in this app build';
+  }
+}
+window.addEventListener('kiteRemoteInput',function(event){
+  var detail=event.detail||{};
+  if(detail.action!=='down'||Number(detail.repeatCount)!==0)return;
+  if(String(detail.deviceName||'').toUpperCase().indexOf('BT1818')===-1)return;
+  speakLiveYardages();
+});
 setMode(true);reset();
 })();
 </script>
