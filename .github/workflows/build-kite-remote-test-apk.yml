@@ -35,7 +35,7 @@ jobs:
           cp ../../overstone/index.html src/main/assets/index.html
           cp ../../overstone/course-layer.js src/main/assets/course-layer.js
           cp ../../overstone/course-source-model.js src/main/assets/course-source-model.js
-          printf 'source_commit=%s\\napp_id=com.uido.kiteremotetest\\nscreen=overstone/index.html\\n' "$SOURCE_COMMIT" > src/main/assets/build-info.txt
+          printf 'source_commit=%s\napp_id=com.uido.kiteremotetest\nscreen=overstone/index.html\n' "$SOURCE_COMMIT" > src/main/assets/build-info.txt
       - name: Install Gradle 8.13
         run: |
           curl -fsSL https://services.gradle.org/distributions/gradle-8.13-bin.zip -o /tmp/gradle.zip
