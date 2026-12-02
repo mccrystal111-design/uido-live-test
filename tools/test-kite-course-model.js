@@ -16,9 +16,11 @@ const scriptBlocks = html.split('<script').slice(1).map(block => {
   return end >= start ? block.slice(start, end) : '';
 }).filter(Boolean);
 scriptBlocks.forEach((script, index) => new vm.Script(script, { filename: 'inline-script-' + index }));
-assert(!/UIDO_OVERSTONE|HOLE_META|course-source-model\\.js|course-layer\\.js/.test(html),
+assert(!/UIDO_OVERSTONE|HOLE_META|course-source-model\.js|course-layer\.js/.test(html),
   'shared screen still contains course-specific source references');
 const pkg = context.KITE_COURSE_PACKAGE;
+assert(html.includes('KiteAndroid.updateYardages'), 'page must refresh background yardage snapshot');
+assert(html.includes('KiteAndroid.speakYardages'), 'page must retain spoken yardage action');
 assert.strictEqual(pkg.schemaVersion, 1);
 assert.strictEqual(pkg.holes.length, 18);
 assert.strictEqual(context.KITE_COURSE.name, pkg.courseName);
