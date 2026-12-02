@@ -4,15 +4,18 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.media.AudioAttributes;
 import android.location.Criteria;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
 import android.util.Log;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.View;
 import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -22,6 +25,8 @@ import android.widget.Toast;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.Locale;
+
 public class MainActivity extends Activity {
     private static final String TAG = "KiteRemoteInput";
     private static final int LOCATION_REQUEST = 1001;
@@ -29,6 +34,9 @@ public class MainActivity extends Activity {
     private WebView webView;
     private LocationManager lm;
     private LocationListener listener;
+    private TextToSpeech textToSpeech;
+    private boolean speechReady = false;
+    private String pendingSpeech;
 
     @Override
     public void onCreate(Bundle b) {
@@ -41,6 +49,32 @@ public class MainActivity extends Activity {
                 | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         );
 
+        textToSpeech = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS) {
+                int languageResult = textToSpeech.setLanguage(Locale.UK);
+                speechReady = languageResult != TextToSpeech.LANG_MISSING_DATA
+                    && languageResult != TextToSpeech.LANG_NOT_SUPPORTED;
+                if (speechReady) {
+                    textToSpeech.setSpeechRate(1.0f);
+                    textToSpeech.setAudioAttributes(
+                        new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build()
+                    );
+                    if (pendingSpeech != null) {
+                        speak(pendingSpeech);
+                        pendingSpeech = null;
+                    }
+                    Log.i(TAG, "Text-to-speech ready");
+                } else {
+                    Log.e(TAG, "UK English text-to-speech language unavailable");
+                }
+            } else {
+                Log.e(TAG, "Text-to-speech initialisation failed: " + status);
+            }
+        });
+
         webView = new WebView(this);
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
@@ -48,6 +82,7 @@ public class MainActivity extends Activity {
         s.setGeolocationEnabled(true);
         s.setDatabaseEnabled(true);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        webView.addJavascriptInterface(new KiteBridge(), "KiteAndroid");
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -81,15 +116,19 @@ public class MainActivity extends Activity {
         int keyCode = event.getKeyCode();
         if (keyCode == KeyEvent.KEYCODE_VOLUME_UP
             || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
-            logRemoteKeyEvent(event);
-            return true;
+            InputDevice device = InputDevice.getDevice(event.getDeviceId());
+            String deviceName = device != null ? device.getName() : "";
+            // Consume only the paired BT1818 remote. The phone's own volume
+            // buttons and other volume-key devices must retain normal behaviour.
+            if (deviceName.toUpperCase(Locale.ROOT).contains("BT1818")) {
+                logRemoteKeyEvent(event, deviceName);
+                return true;
+            }
         }
         return super.dispatchKeyEvent(event);
     }
 
-    private void logRemoteKeyEvent(KeyEvent event) {
-        InputDevice device = InputDevice.getDevice(event.getDeviceId());
-        String deviceName = device != null ? device.getName() : "Unknown input device";
+    private void logRemoteKeyEvent(KeyEvent event, String deviceName) {
         String action = event.getAction() == KeyEvent.ACTION_DOWN ? "down" : "up";
         String keyName = KeyEvent.keyCodeToString(event.getKeyCode());
 
@@ -138,6 +177,40 @@ public class MainActivity extends Activity {
         }
     }
 
+    private class KiteBridge {
+        @JavascriptInterface
+        public void speakYardages(int front, int middle, int back) {
+            String phrase = "Back " + back + " yards. Middle " + middle
+                + " yards. Front " + front + " yards.";
+            runOnUiThread(() -> {
+                if (speechReady) {
+                    speak(phrase);
+                } else {
+                    pendingSpeech = phrase;
+                    Toast.makeText(
+                        MainActivity.this,
+                        "Kite speech is still starting",
+                        Toast.LENGTH_SHORT
+                    ).show();
+                }
+            });
+        }
+    }
+
+    private void speak(String phrase) {
+        if (textToSpeech == null || !speechReady) {
+            pendingSpeech = phrase;
+            return;
+        }
+        textToSpeech.speak(
+            phrase,
+            TextToSpeech.QUEUE_FLUSH,
+            null,
+            "kite-yardages-" + System.currentTimeMillis()
+        );
+        Log.i(TAG, "Speaking yardages: " + phrase);
+    }
+
     @Override
     public void onRequestPermissionsResult(int r, String[] p, int[] g) {
         super.onRequestPermissionsResult(r, p, g);
@@ -180,6 +253,11 @@ public class MainActivity extends Activity {
             && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
                 == PackageManager.PERMISSION_GRANTED) {
             lm.removeUpdates(listener);
+        }
+        if (textToSpeech != null) {
+            textToSpeech.stop();
+            textToSpeech.shutdown();
+            textToSpeech = null;
         }
         super.onDestroy();
     }
