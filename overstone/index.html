@@ -1019,7 +1019,7 @@ function speakLiveYardages(){
   var middle=Math.round(yd(current,D.green_fmb.middle));
   var back=Math.round(yd(current,D.green_fmb.back));
   if(window.KiteAndroid&&typeof window.KiteAndroid.speakYardages==='function'){
-    window.KiteAndroid.speakYardages(front,middle,back);
+    window.KiteAndroid.speakYardages(holeNumber,front,middle,back);
     document.getElementById('status').textContent='Speaking · Back '+back+' · Middle '+middle+' · Front '+front+' yd';
   }else{
     document.getElementById('status').textContent='Spoken yardages unavailable in this app build';
