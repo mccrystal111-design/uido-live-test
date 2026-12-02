@@ -34,6 +34,7 @@ jobs:
           mkdir -p src/main/assets
           cp ../../overstone/index.html src/main/assets/index.html
           cp ../../overstone/course-package.js src/main/assets/course-package.js
+          cp ../../overstone/course-package.json src/main/assets/course-package.json
           cp ../../overstone/course-model.js src/main/assets/course-model.js
           cp ../../overstone/hole-detection.js src/main/assets/hole-detection.js
           printf 'source_commit=%s\napp_id=com.uido.kiteremotetest\nscreen=course-agnostic-overstone\n' "$SOURCE_COMMIT" > src/main/assets/build-info.txt
@@ -58,6 +59,7 @@ jobs:
           unzip -p "$APK" assets/index.html | grep -Fq 'course-package.js'
           unzip -p "$APK" assets/index.html | grep -Fq 'hole-detection.js'
           unzip -p "$APK" assets/course-package.js | grep -Fq 'KITE_COURSE_PACKAGE'
+          unzip -p "$APK" assets/course-package.json | grep -Fq 'Overstone Park Golf Club'
           unzip -p "$APK" assets/course-model.js | grep -Fq 'KITE_COURSE_HOLES'
           unzip -p "$APK" assets/hole-detection.js | grep -Fq 'KiteHoleDetector'
           unzip -p "$APK" assets/index.html | grep -Fq 'KITE_COURSE_HOLES'
