@@ -1,0 +1,50 @@
+name: Build Kite Button Mapper APK
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/kite-button-mapper
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout mapper branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 1
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - name: Install Android SDK
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          yes | sdkmanager "platforms;android-35" "build-tools;35.0.0" >/dev/null
+      - name: Install Gradle 8.13
+        run: |
+          curl -fsSL https://services.gradle.org/distributions/gradle-8.13-bin.zip -o /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d /tmp
+      - name: Build debug APK
+        working-directory: android
+        run: /tmp/gradle-8.13/bin/gradle --no-daemon --stacktrace assembleDebug
+      - name: Verify standalone mapper APK
+        run: |
+          set -e
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.uido.kitebuttonmapper'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "application-label:'Kite Button Mapper'"
+          unzip -p "$APK" assets/index.html | grep -Fq 'Export JSON'
+          grep -Fq 'scanCode' android/app/src/main/java/com/uido/live/MainActivity.java
+          grep -Fq 'ACTION_CREATE_DOCUMENT' android/app/src/main/java/com/uido/live/MainActivity.java
+          sha256sum "$APK"
+      - name: Upload Kite Button Mapper APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kite-Button-Mapper-${{ github.sha }}
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
