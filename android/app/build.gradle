@@ -1,6 +1,7 @@
 plugins { id 'com.android.application' }
-
-android { namespace 'com.uido.live'; compileSdk 35
-    defaultConfig { applicationId 'com.uido.kiteremotetest'; minSdk 26; targetSdk 35; versionCode 4; versionName '0.4-background-service' }
-    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+android {
+ namespace 'com.uido.live'
+ compileSdk 35
+ defaultConfig { applicationId 'com.uido.kitebuttonmapper'; minSdk 26; targetSdk 35; versionCode 1; versionName '1.0-button-mapper' }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
