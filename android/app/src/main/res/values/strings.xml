@@ -1,0 +1,4 @@
+<resources>
+ <string name="app_name">Kite Button Mapper</string>
+ <string name="kite_key_capture_description">Observe Bluetooth key presses for Kite controller diagnostics. Keys are not consumed.</string>
+</resources>
