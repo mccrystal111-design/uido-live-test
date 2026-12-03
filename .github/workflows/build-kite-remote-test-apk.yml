@@ -2,6 +2,9 @@ name: Build Kite Course Feature APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/kite-auto-hole-locked-screen
 
 permissions:
   contents: read
