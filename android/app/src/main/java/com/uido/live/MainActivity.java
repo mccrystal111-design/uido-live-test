@@ -9,7 +9,7 @@ import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.accessibility.AccessibilityManager;
-import android.view.accessibility.AccessibilityServiceInfo;
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.webkit.*;
 import org.json.JSONArray;
 import org.json.JSONException;
