@@ -92,7 +92,8 @@ public class MainActivity extends Activity {
             String deviceName = device != null ? device.getName() : "";
             // Consume only the paired BT1818 remote. The phone's own volume
             // buttons and other volume-key devices must retain normal behaviour.
-            if (deviceName.toUpperCase(Locale.ROOT).contains("BT1818")) {
+            String normalizedDeviceName = deviceName.toUpperCase(Locale.ROOT);
+            if (normalizedDeviceName.contains("BT1818") || normalizedDeviceName.contains("D18")) {
                 logRemoteKeyEvent(event, deviceName);
                 return true;
             }
