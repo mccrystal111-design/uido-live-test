@@ -1,217 +1,64 @@
 package com.uido.live;
-
-import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.graphics.Color;
-import android.location.Criteria;
-import android.location.LocationListener;
-import android.location.LocationManager;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.InputDevice;
 import android.view.KeyEvent;
-import android.view.View;
-import android.webkit.GeolocationPermissions;
-import android.webkit.JavascriptInterface;
-import android.webkit.WebChromeClient;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
-
+import android.webkit.*;
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
-
-import java.util.Locale;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
-    private static final String TAG = "KiteRemoteInput";
-    private static final int LOCATION_REQUEST = 1001;
-
-    private WebView webView;
-    private LocationManager lm;
-    private LocationListener listener;
-
-    @Override
-    public void onCreate(Bundle b) {
-        super.onCreate(b);
-        getWindow().setStatusBarColor(Color.TRANSPARENT);
-        getWindow().setNavigationBarColor(Color.TRANSPARENT);
-        getWindow().getDecorView().setSystemUiVisibility(
-            View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-        );
-
-        // Background GPS and speech are owned by GpsService.
-
-        webView = new WebView(this);
-        WebSettings s = webView.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setGeolocationEnabled(true);
-        s.setDatabaseEnabled(true);
-        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
-        webView.addJavascriptInterface(new KiteBridge(), "KiteAndroid");
-        webView.setWebViewClient(new WebViewClient());
-        webView.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public void onGeolocationPermissionsShowPrompt(
-                String o,
-                GeolocationPermissions.Callback c
-            ) {
-                c.invoke(o, true, false);
-            }
-        });
-        setContentView(webView);
-
-        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
-            != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(
-                new String[] {
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                },
-                LOCATION_REQUEST
-            );
-        } else {
-            startGps();
-            startBackgroundTracking();
-        }
-
-        webView.loadUrl("file:///android_asset/index.html");
-    }
-
-    @Override
-    public boolean dispatchKeyEvent(KeyEvent event) {
-        int keyCode = event.getKeyCode();
-        if (keyCode == KeyEvent.KEYCODE_VOLUME_UP
-            || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
-            InputDevice device = InputDevice.getDevice(event.getDeviceId());
-            String deviceName = device != null ? device.getName() : "";
-            // Consume only the paired BT1818 remote. The phone's own volume
-            // buttons and other volume-key devices must retain normal behaviour.
-            String normalizedDeviceName = deviceName.toUpperCase(Locale.ROOT);
-            if (normalizedDeviceName.contains("BT1818") || normalizedDeviceName.contains("D18")) {
-                logRemoteKeyEvent(event, deviceName);
-                return true;
-            }
-        }
-        return super.dispatchKeyEvent(event);
-    }
-
-    private void logRemoteKeyEvent(KeyEvent event, String deviceName) {
-        String action = event.getAction() == KeyEvent.ACTION_DOWN ? "down" : "up";
-        String keyName = KeyEvent.keyCodeToString(event.getKeyCode());
-
-        Log.i(
-            TAG,
-            "device=" + deviceName
-                + " deviceId=" + event.getDeviceId()
-                + " key=" + keyName
-                + " scanCode=" + event.getScanCode()
-                + " action=" + action
-                + " repeat=" + event.getRepeatCount()
-                + " source=" + event.getSource()
-        );
-
-        // No test popup; the spoken yardages are the confirmation.
-
-        if (webView == null) {
-            return;
-        }
-
-        try {
-            JSONObject detail = new JSONObject();
-            detail.put("deviceName", deviceName);
-            detail.put("deviceId", event.getDeviceId());
-            detail.put("keyCode", event.getKeyCode());
-            detail.put("keyName", keyName);
-            detail.put("scanCode", event.getScanCode());
-            detail.put("action", action);
-            detail.put("repeatCount", event.getRepeatCount());
-            detail.put("source", event.getSource());
-            detail.put("eventTime", event.getEventTime());
-
-            String javascript =
-                "window.dispatchEvent(new CustomEvent('kiteRemoteInput',{detail:"
-                    + detail.toString()
-                    + "}));";
-            webView.post(() -> webView.evaluateJavascript(javascript, null));
-        } catch (JSONException e) {
-            Log.e(TAG, "Could not create remote input event payload", e);
-        }
-    }
-
-    private class KiteBridge {
-        @JavascriptInterface
-        public void updateYardages(int holeNumber, int front, int middle, int back) {
-            Intent update = new Intent(MainActivity.this, GpsService.class)
-                .setAction(GpsService.ACTION_UPDATE_YARDAGES)
-                .putExtra("hole", holeNumber).putExtra("front", front)
-                .putExtra("middle", middle).putExtra("back", back);
-            startService(update);
-        }
-
-        @JavascriptInterface
-        public void speakYardages(int holeNumber, int front, int middle, int back) {
-            updateYardages(holeNumber, front, middle, back);
-            startService(new Intent(MainActivity.this, GpsService.class).setAction(GpsService.ACTION_SPEAK));
-        }
-    }
-
-
-    @Override
-    public void onRequestPermissionsResult(int r, String[] p, int[] g) {
-        super.onRequestPermissionsResult(r, p, g);
-        if (r == LOCATION_REQUEST
-            && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
-                == PackageManager.PERMISSION_GRANTED) {
-            startGps();
-            startBackgroundTracking();
-        }
-    }
-
-    private void startBackgroundTracking() {
-        Intent service = new Intent(this, GpsService.class).setAction(GpsService.ACTION_START);
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) startForegroundService(service);
-        else startService(service);
-    }
-
-    private void startGps() {
-        lm = (LocationManager) getSystemService(LOCATION_SERVICE);
-        listener = location -> {
-            double lat = location.getLatitude();
-            double lon = location.getLongitude();
-            float acc = location.hasAccuracy() ? location.getAccuracy() : 999f;
-            float heading = location.hasBearing() ? location.getBearing() : -1f;
-            String js = "window.dispatchEvent(new CustomEvent('uidoNativeGps',{detail:{lat:"
-                + lat + ",lon:" + lon + ",accuracy:" + acc + ",heading:" + heading + "}}));";
-            webView.post(() -> webView.evaluateJavascript(js, null));
-        };
-
-        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
-            != PackageManager.PERMISSION_GRANTED) {
-            return;
-        }
-
-        Criteria c = new Criteria();
-        c.setAccuracy(Criteria.ACCURACY_FINE);
-        c.setPowerRequirement(Criteria.POWER_HIGH);
-        String provider = lm.getBestProvider(c, true);
-        if (provider != null) {
-            lm.requestLocationUpdates(provider, 1000L, 0.5f, listener);
-        }
-    }
-
-    @Override
-    protected void onDestroy() {
-        if (lm != null && listener != null
-            && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
-                == PackageManager.PERMISSION_GRANTED) {
-            lm.removeUpdates(listener);
-        }
-        super.onDestroy();
-    }
+ private static final String TAG="KiteButtonMapper";
+ private static final int CREATE_JSON_FILE=7001;
+ private static final String LOG_FILE="kite-button-events.json";
+ private WebView webView;
+ private JSONArray events=new JSONArray();
+ @Override public void onCreate(Bundle b){
+  super.onCreate(b); getWindow().setStatusBarColor(Color.rgb(39,49,39)); getWindow().setNavigationBarColor(Color.rgb(39,49,39));
+  events=readEvents(); webView=new WebView(this); WebSettings s=webView.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
+  webView.addJavascriptInterface(new MapperBridge(),"Mapper");
+  webView.setWebViewClient(new WebViewClient(){@Override public void onPageFinished(WebView v,String u){sendSnapshot();}});
+  webView.setWebChromeClient(new WebChromeClient()); setContentView(webView); webView.loadUrl("file:///android_asset/index.html");
+ }
+ @Override public boolean dispatchKeyEvent(KeyEvent e){
+  InputDevice d=InputDevice.getDevice(e.getDeviceId()); String name=d!=null?d.getName():"Unknown device";
+  if(e.getDeviceId()!=-1) recordEvent(e,name,d);
+  String n=name.toUpperCase(java.util.Locale.ROOT);
+  if((n.contains("D18")||n.contains("BT1818"))&&(e.getKeyCode()==KeyEvent.KEYCODE_VOLUME_UP||e.getKeyCode()==KeyEvent.KEYCODE_VOLUME_DOWN)) return true;
+  return super.dispatchKeyEvent(e);
+ }
+ private synchronized void recordEvent(KeyEvent e,String name,InputDevice d){
+  try{
+   JSONObject x=new JSONObject(); x.put("deviceName",name); x.put("deviceId",e.getDeviceId()); x.put("descriptor",d!=null?d.getDescriptor():JSONObject.NULL);
+   x.put("keyCode",e.getKeyCode()); x.put("keyName",KeyEvent.keyCodeToString(e.getKeyCode())); x.put("scanCode",e.getScanCode());
+   x.put("action",e.getAction()==KeyEvent.ACTION_DOWN?"down":"up"); x.put("repeatCount",e.getRepeatCount()); x.put("source",e.getSource());
+   x.put("sourceName",sourceName(e.getSource())); x.put("flags",e.getFlags()); x.put("metaState",e.getMetaState()); x.put("eventTime",e.getEventTime());
+   events.put(x); writeEvents(); Log.i(TAG,x.toString());
+   if(webView!=null) webView.post(()->webView.evaluateJavascript("window.addMapperEvent("+x.toString()+");",null));
+  }catch(JSONException ex){Log.e(TAG,"Record failed",ex);}
+ }
+ private String sourceName(int s){
+  if((s&InputDevice.SOURCE_GAMEPAD)==InputDevice.SOURCE_GAMEPAD)return "gamepad";
+  if((s&InputDevice.SOURCE_JOYSTICK)==InputDevice.SOURCE_JOYSTICK)return "joystick";
+  if((s&InputDevice.SOURCE_KEYBOARD)==InputDevice.SOURCE_KEYBOARD)return "keyboard";
+  if((s&InputDevice.SOURCE_DPAD)==InputDevice.SOURCE_DPAD)return "dpad";
+  if((s&InputDevice.SOURCE_MOUSE)==InputDevice.SOURCE_MOUSE)return "mouse";
+  return "other";
+ }
+ private JSONArray readEvents(){try{File f=new File(getFilesDir(),LOG_FILE);if(!f.exists())return new JSONArray();return new JSONArray(new String(java.nio.file.Files.readAllBytes(f.toPath()),StandardCharsets.UTF_8));}catch(Exception e){return new JSONArray();}}
+ private synchronized void writeEvents(){try(FileOutputStream o=openFileOutput(LOG_FILE,MODE_PRIVATE)){o.write(events.toString(2).getBytes(StandardCharsets.UTF_8));}catch(Exception e){Log.e(TAG,"Save failed",e);}}
+ private void sendSnapshot(){if(webView!=null)webView.evaluateJavascript("window.loadMapperEvents("+events.toString()+");",null);}
+ private class MapperBridge{
+  @JavascriptInterface public String getEvents(){return events.toString();}
+  @JavascriptInterface public void clearEvents(){runOnUiThread(()->{events=new JSONArray();writeEvents();sendSnapshot();});}
+  @JavascriptInterface public void exportEvents(){runOnUiThread(()->{Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,"kite-button-events.json");startActivityForResult(i,CREATE_JSON_FILE);});}
+ }
+ @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==CREATE_JSON_FILE&&c==RESULT_OK&&d!=null&&d.getData()!=null){try(java.io.OutputStream o=getContentResolver().openOutputStream(d.getData())){if(o!=null)o.write(events.toString(2).getBytes(StandardCharsets.UTF_8));}catch(Exception e){Log.e(TAG,"Export failed",e);}}}
 }
