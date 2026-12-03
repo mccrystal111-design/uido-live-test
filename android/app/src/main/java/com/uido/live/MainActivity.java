@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
  @Override public boolean dispatchKeyEvent(KeyEvent e){
   InputDevice d=InputDevice.getDevice(e.getDeviceId()); String name=d!=null?d.getName():"Unknown device";
   if(e.getDeviceId()!=-1) recordKeyEvent(e,name,d);
-  if(isD18(name)&&(e.getKeyCode()==KeyEvent.KEYCODE_VOLUME_UP||e.getKeyCode()==KeyEvent.KEYCODE_VOLUME_DOWN)) return true;
+  if(isD18(name)&&(e.getKeyCode()==KeyEvent.KEYCODE_VOLUME_UP||e.getKeyCode()==KeyEvent.KEYCODE_VOLUME_DOWN||e.getKeyCode()==KeyEvent.KEYCODE_ZOOM_IN||e.getKeyCode()==KeyEvent.KEYCODE_ZOOM_OUT)) return true;
   return super.dispatchKeyEvent(e);
  }
  @Override public boolean dispatchGenericMotionEvent(MotionEvent e){
