@@ -154,8 +154,28 @@ public class GpsService extends Service {
                 KeyEvent event = intent == null ? null : intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
                 if (event == null || event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() != 0) return true;
                 int code = event.getKeyCode();
+                android.view.InputDevice device = android.view.InputDevice.getDevice(event.getDeviceId());
+                String deviceName = device == null ? "unknown" : device.getName();
+                Log.i(TAG, "Media input device=" + deviceName
+                    + " deviceId=" + event.getDeviceId()
+                    + " key=" + KeyEvent.keyCodeToString(code)
+                    + " scanCode=" + event.getScanCode()
+                    + " repeat=" + event.getRepeatCount()
+                    + " source=" + event.getSource());
                 if (code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || code == KeyEvent.KEYCODE_MEDIA_PLAY
                     || code == KeyEvent.KEYCODE_HEADSETHOOK) {
+                    speakLatestYardages();
+                    return true;
+                }
+                if (code == KeyEvent.KEYCODE_MEDIA_NEXT) {
+                    changeHole(1);
+                    return true;
+                }
+                if (code == KeyEvent.KEYCODE_MEDIA_PREVIOUS) {
+                    changeHole(-1);
+                    return true;
+                }
+                if (code == KeyEvent.KEYCODE_MEDIA_STOP) {
                     speakLatestYardages();
                     return true;
                 }
@@ -169,8 +189,47 @@ public class GpsService extends Service {
     private void updatePlaybackState() {
         if (mediaSession == null) return;
         mediaSession.setPlaybackState(new PlaybackState.Builder()
-            .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE)
+            .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
+                | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT
+                | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_STOP)
             .setState(PlaybackState.STATE_PAUSED, 0, 0f).build());
+    }
+
+    private void changeHole(int delta) {
+        android.content.SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (coursePackage == null) {
+            Log.w(TAG, "Cannot change hole: course package unavailable");
+            return;
+        }
+        try {
+            JSONArray holes = coursePackage.getJSONArray("holes");
+            int current = prefs.getInt("hole", 1);
+            int index = -1;
+            for (int i = 0; i < holes.length(); i++) {
+                if (holes.getJSONObject(i).optInt("holeNumber", -1) == current) {
+                    index = i;
+                    break;
+                }
+            }
+            if (index < 0) index = 0;
+            int next = Math.max(0, Math.min(holes.length() - 1, index + delta));
+            int nextHole = holes.getJSONObject(next).getInt("holeNumber");
+            prefs.edit().putInt("hole", nextHole).apply();
+
+            String latText = prefs.getString("last_lat", null);
+            String lonText = prefs.getString("last_lon", null);
+            if (latText != null && lonText != null) {
+                Location last = new Location("kite-cached");
+                last.setLatitude(Double.parseDouble(latText));
+                last.setLongitude(Double.parseDouble(lonText));
+                refreshYardagesFromBackgroundGps(last, prefs);
+            } else {
+                Log.w(TAG, "Hole changed to " + nextHole + " but no GPS fix is cached");
+            }
+            Log.i(TAG, "Remote selected Hole " + nextHole);
+        } catch (Exception e) {
+            Log.e(TAG, "Could not change hole from remote input", e);
+        }
     }
 
     private void speakLatestYardages() {
