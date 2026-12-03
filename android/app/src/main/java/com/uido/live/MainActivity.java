@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.InputDevice;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.webkit.*;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -27,29 +28,53 @@ public class MainActivity extends Activity {
   webView.setWebViewClient(new WebViewClient(){@Override public void onPageFinished(WebView v,String u){sendSnapshot();}});
   webView.setWebChromeClient(new WebChromeClient()); setContentView(webView); webView.loadUrl("file:///android_asset/index.html");
  }
+ private boolean isD18(String name){String n=name==null?"":name.toUpperCase(java.util.Locale.ROOT);return n.contains("D18")||n.contains("BT1818");}
  @Override public boolean dispatchKeyEvent(KeyEvent e){
   InputDevice d=InputDevice.getDevice(e.getDeviceId()); String name=d!=null?d.getName():"Unknown device";
-  if(e.getDeviceId()!=-1) recordEvent(e,name,d);
-  String n=name.toUpperCase(java.util.Locale.ROOT);
-  if((n.contains("D18")||n.contains("BT1818"))&&(e.getKeyCode()==KeyEvent.KEYCODE_VOLUME_UP||e.getKeyCode()==KeyEvent.KEYCODE_VOLUME_DOWN)) return true;
+  if(e.getDeviceId()!=-1) recordKeyEvent(e,name,d);
+  if(isD18(name)&&(e.getKeyCode()==KeyEvent.KEYCODE_VOLUME_UP||e.getKeyCode()==KeyEvent.KEYCODE_VOLUME_DOWN)) return true;
   return super.dispatchKeyEvent(e);
  }
- private synchronized void recordEvent(KeyEvent e,String name,InputDevice d){
-  try{
-   JSONObject x=new JSONObject(); x.put("deviceName",name); x.put("deviceId",e.getDeviceId()); x.put("descriptor",d!=null?d.getDescriptor():JSONObject.NULL);
-   x.put("keyCode",e.getKeyCode()); x.put("keyName",KeyEvent.keyCodeToString(e.getKeyCode())); x.put("scanCode",e.getScanCode());
-   x.put("action",e.getAction()==KeyEvent.ACTION_DOWN?"down":"up"); x.put("repeatCount",e.getRepeatCount()); x.put("source",e.getSource());
-   x.put("sourceName",sourceName(e.getSource())); x.put("flags",e.getFlags()); x.put("metaState",e.getMetaState()); x.put("eventTime",e.getEventTime());
-   events.put(x); writeEvents(); Log.i(TAG,x.toString());
-   if(webView!=null) webView.post(()->webView.evaluateJavascript("window.addMapperEvent("+x.toString()+");",null));
-  }catch(JSONException ex){Log.e(TAG,"Record failed",ex);}
+ @Override public boolean dispatchGenericMotionEvent(MotionEvent e){
+  InputDevice d=InputDevice.getDevice(e.getDeviceId()); String name=d!=null?d.getName():"Unknown device";
+  if(e.getDeviceId()!=-1) recordMotionEvent(e,name,d);
+  // D18 air-mouse / touchpad motion must not be passed to the WebView where it can scroll, zoom or move focus.
+  if(isD18(name)) return true;
+  return super.dispatchGenericMotionEvent(e);
  }
+ private synchronized void appendEvent(JSONObject x){
+  try{events.put(x);writeEvents();Log.i(TAG,x.toString());if(webView!=null)webView.post(()->webView.evaluateJavascript("window.addMapperEvent("+x.toString()+");",null));}
+  catch(Exception ex){Log.e(TAG,"Record failed",ex);}
+ }
+ private synchronized void recordKeyEvent(KeyEvent e,String name,InputDevice d){
+  try{
+   JSONObject x=new JSONObject();x.put("eventType","key");x.put("deviceName",name);x.put("deviceId",e.getDeviceId());x.put("descriptor",d!=null?d.getDescriptor():JSONObject.NULL);
+   x.put("deviceSources",d!=null?d.getSources():JSONObject.NULL);x.put("keyCode",e.getKeyCode());x.put("keyName",KeyEvent.keyCodeToString(e.getKeyCode()));x.put("scanCode",e.getScanCode());
+   x.put("action",e.getAction()==KeyEvent.ACTION_DOWN?"down":"up");x.put("repeatCount",e.getRepeatCount());x.put("source",e.getSource());
+   x.put("sourceName",sourceName(e.getSource()));x.put("flags",e.getFlags());x.put("metaState",e.getMetaState());x.put("eventTime",e.getEventTime());appendEvent(x);
+  }catch(JSONException ex){Log.e(TAG,"Key record failed",ex);}
+ }
+ private synchronized void recordMotionEvent(MotionEvent e,String name,InputDevice d){
+  try{
+   JSONObject x=new JSONObject();int a=e.getActionMasked();x.put("eventType","motion");x.put("deviceName",name);x.put("deviceId",e.getDeviceId());
+   x.put("descriptor",d!=null?d.getDescriptor():JSONObject.NULL);x.put("deviceSources",d!=null?d.getSources():JSONObject.NULL);
+   x.put("source",e.getSource());x.put("sourceName",sourceName(e.getSource()));x.put("action",motionAction(a));x.put("actionMasked",a);
+   x.put("x",e.getX());x.put("y",e.getY());x.put("xPrecision",e.getXPrecision());x.put("yPrecision",e.getYPrecision());
+   x.put("pointerCount",e.getPointerCount());x.put("buttonState",e.getButtonState());x.put("metaState",e.getMetaState());x.put("eventTime",e.getEventTime());
+   x.put("axisVScroll",e.getAxisValue(MotionEvent.AXIS_VSCROLL));x.put("axisHScroll",e.getAxisValue(MotionEvent.AXIS_HSCROLL));
+   x.put("axisX",e.getAxisValue(MotionEvent.AXIS_X));x.put("axisY",e.getAxisValue(MotionEvent.AXIS_Y));
+   x.put("axisZ",e.getAxisValue(MotionEvent.AXIS_Z));x.put("axisRz",e.getAxisValue(MotionEvent.AXIS_RZ));
+   x.put("axisHatX",e.getAxisValue(MotionEvent.AXIS_HAT_X));x.put("axisHatY",e.getAxisValue(MotionEvent.AXIS_HAT_Y));appendEvent(x);
+  }catch(JSONException ex){Log.e(TAG,"Motion record failed",ex);}
+ }
+ private String motionAction(int a){switch(a){case MotionEvent.ACTION_HOVER_MOVE:return "hover_move";case MotionEvent.ACTION_SCROLL:return "scroll";case MotionEvent.ACTION_BUTTON_PRESS:return "button_press";case MotionEvent.ACTION_BUTTON_RELEASE:return "button_release";case MotionEvent.ACTION_MOVE:return "move";case MotionEvent.ACTION_DOWN:return "down";case MotionEvent.ACTION_UP:return "up";case MotionEvent.ACTION_HOVER_ENTER:return "hover_enter";case MotionEvent.ACTION_HOVER_EXIT:return "hover_exit";default:return "action_"+a;}}
  private String sourceName(int s){
   if((s&InputDevice.SOURCE_GAMEPAD)==InputDevice.SOURCE_GAMEPAD)return "gamepad";
   if((s&InputDevice.SOURCE_JOYSTICK)==InputDevice.SOURCE_JOYSTICK)return "joystick";
   if((s&InputDevice.SOURCE_KEYBOARD)==InputDevice.SOURCE_KEYBOARD)return "keyboard";
   if((s&InputDevice.SOURCE_DPAD)==InputDevice.SOURCE_DPAD)return "dpad";
   if((s&InputDevice.SOURCE_MOUSE)==InputDevice.SOURCE_MOUSE)return "mouse";
+  if((s&InputDevice.SOURCE_TOUCHPAD)==InputDevice.SOURCE_TOUCHPAD)return "touchpad";
   return "other";
  }
  private JSONArray readEvents(){try{File f=new File(getFilesDir(),LOG_FILE);if(!f.exists())return new JSONArray();return new JSONArray(new String(java.nio.file.Files.readAllBytes(f.toPath()),StandardCharsets.UTF_8));}catch(Exception e){return new JSONArray();}}
