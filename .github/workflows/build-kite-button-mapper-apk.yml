@@ -38,7 +38,7 @@ jobs:
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.uido.kitebuttonmapper'"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "application-label:'Kite Button Mapper'"
-          unzip -p "$APK" assets/index.html | grep -Fq 'Export JSON'
+          unzip -p "$APK" assets/index.html | grep -Fq 'Export all JSON'
           grep -Fq 'scanCode' android/app/src/main/java/com/uido/live/MainActivity.java
           grep -Fq 'ACTION_CREATE_DOCUMENT' android/app/src/main/java/com/uido/live/MainActivity.java
           sha256sum "$APK"
