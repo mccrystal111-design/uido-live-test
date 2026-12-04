@@ -18,7 +18,7 @@ import java.nio.charset.StandardCharsets;
 public class KiteKeyCaptureService extends AccessibilityService {
  private static final String TAG="KiteGlobalKeyCapture";
  private static final String LOG_FILE="kite-global-key-events.json";
- @Override protected void onServiceConnected(){super.onServiceConnected();Log.i(TAG,"Global key capture connected");}
+ @Override protected void onServiceConnected(){super.onServiceConnected();android.accessibilityservice.AccessibilityServiceInfo info=getServiceInfo();if(info!=null){info.flags|=android.accessibilityservice.AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS;setServiceInfo(info);Log.i(TAG,"Global key capture connected; key filtering requested");}else{Log.e(TAG,"Global key capture connected but service info is null");}}
  @Override protected boolean onKeyEvent(KeyEvent event){
   try{
    InputDevice d=InputDevice.getDevice(event.getDeviceId());
