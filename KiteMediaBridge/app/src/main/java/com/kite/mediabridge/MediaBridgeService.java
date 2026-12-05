@@ -43,7 +43,10 @@ public class MediaBridgeService extends Service {
             @Override public void onSkipToNext() { setPaused(); }
             @Override public void onSkipToPrevious() { setPaused(); }
         });
-        session.setPlaybackToLocal(new AudioAttributes.Builder()\n                .setUsage(AudioAttributes.USAGE_MEDIA)\n                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)\n                .build());
+        session.setPlaybackToLocal(new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build());
         setPaused();
         session.setActive(true);
     }
