@@ -6,7 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
-import android.media.AudioManager;
+import android.media.AudioAttributes;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.os.Build;
@@ -43,7 +43,7 @@ public class MediaBridgeService extends Service {
             @Override public void onSkipToNext() { setPaused(); }
             @Override public void onSkipToPrevious() { setPaused(); }
         });
-        session.setPlaybackToLocal(AudioManager.STREAM_MUSIC);
+        session.setPlaybackToLocal(new AudioAttributes.Builder()\n                .setUsage(AudioAttributes.USAGE_MEDIA)\n                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)\n                .build());
         setPaused();
         session.setActive(true);
     }
