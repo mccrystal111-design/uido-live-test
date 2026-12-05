@@ -1,2 +1,3 @@
 One-time trigger for the Kite Media Bridge 0.1.0 GitHub Actions build.
 Build retry after native compiler correction.
+Retry after Java source line-break correction.
