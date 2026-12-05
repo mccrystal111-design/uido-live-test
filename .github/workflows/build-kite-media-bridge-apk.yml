@@ -2,6 +2,11 @@ name: Build Kite Media Bridge APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/build-kite-media-bridge-apk.yml
 
 permissions:
   contents: read
