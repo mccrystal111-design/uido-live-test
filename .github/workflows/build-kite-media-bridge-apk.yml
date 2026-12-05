@@ -1,0 +1,67 @@
+name: Build Kite Media Bridge APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Kite Media Bridge prototype
+        uses: actions/checkout@v4
+        with:
+          ref: prototype/kite-media-bridge
+          fetch-depth: 1
+
+      - name: Record source commit
+        run: echo "SOURCE_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          yes | sdkmanager "platforms;android-35" "build-tools;35.0.0" >/dev/null
+
+      - name: Extract standalone Android project
+        run: |
+          unzip -q Kite-Media-Bridge-Source.zip
+          test -f KiteMediaBridge/app/src/main/AndroidManifest.xml
+          printf 'source_commit=%s\napp_id=com.kite.mediabridge\napp_name=Kite Media Bridge\n' "$SOURCE_COMMIT" > KiteMediaBridge/build-info.txt
+
+      - name: Install Gradle 8.13
+        run: |
+          curl -fsSL https://services.gradle.org/distributions/gradle-8.13-bin.zip -o /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d /tmp
+
+      - name: Build debug APK
+        working-directory: KiteMediaBridge
+        run: /tmp/gradle-8.13/bin/gradle --no-daemon --stacktrace assembleDebug
+
+      - name: Verify APK identity and media service
+        run: |
+          set -euo pipefail
+          APK=KiteMediaBridge/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.kite.mediabridge'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "application-label:'Kite Media Bridge'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -F 'com.kite.mediabridge.MediaBridgeService'
+          sha256sum "$APK"
+
+      - name: Upload Kite Media Bridge APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kite-Media-Bridge-0.1.0-${{ github.sha }}
+          path: KiteMediaBridge/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
