@@ -1,4 +1,5 @@
 name: Build Kite Media Bridge APK
+# Rebuild against latest prototype commit after accessibility callback visibility fix
 
 on:
   workflow_dispatch:
