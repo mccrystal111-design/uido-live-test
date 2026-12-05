@@ -6,7 +6,7 @@ on:
     branches:
       - main
     paths:
-      - .github/workflows/build-kite-media-bridge-apk.yml
+      - KITE_MEDIA_BRIDGE_BUILD_TRIGGER.txt
 
 permissions:
   contents: read
