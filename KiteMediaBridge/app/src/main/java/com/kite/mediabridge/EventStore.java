@@ -13,17 +13,17 @@ public final class EventStore {
     private static final String KEY = "events";
     private EventStore() {}
 
-    public static synchronized void add(Context context, KeyEvent event) {
+    public static synchronized void add(Context context, KeyEvent event, String captureRoute) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         JSONArray old;
         try { old = new JSONArray(prefs.getString(KEY, "[]")); }
         catch (JSONException e) { old = new JSONArray(); }
-
         InputDevice device = InputDevice.getDevice(event.getDeviceId());
         JSONObject item = new JSONObject();
         try {
             item.put("timestamp", System.currentTimeMillis());
-            item.put("eventType", "media_button");
+            item.put("eventType", "key");
+            item.put("captureRoute", captureRoute);
             item.put("keyCode", event.getKeyCode());
             item.put("keyName", KeyEvent.keyCodeToString(event.getKeyCode()));
             item.put("scanCode", event.getScanCode());
@@ -34,8 +34,9 @@ public final class EventStore {
             item.put("deviceDescriptor", device == null ? "" : device.getDescriptor());
             item.put("source", event.getSource());
             item.put("flags", event.getFlags());
+            item.put("metaState", event.getMetaState());
+            item.put("isLongPress", event.isLongPress());
         } catch (JSONException ignored) {}
-
         JSONArray next = new JSONArray();
         int start = Math.max(0, old.length() - 499);
         for (int i = start; i < old.length(); i++) next.put(old.opt(i));
