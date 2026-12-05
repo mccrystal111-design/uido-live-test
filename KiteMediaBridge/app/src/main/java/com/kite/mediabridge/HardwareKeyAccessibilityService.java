@@ -7,14 +7,18 @@ import android.view.accessibility.AccessibilityEvent;
 
 public class HardwareKeyAccessibilityService extends AccessibilityService {
     private static final String TAG = "KiteHardwareKeys";
+
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
-        // Screen content is not inspected by this diagnostic.
+        // Screen content is not inspected.
     }
+
     @Override public void onInterrupt() {}
-    @Override protected boolean onKeyEvent(KeyEvent event) {
+
+    @Override public boolean onKeyEvent(KeyEvent event) {
         if (event != null) {
             EventStore.add(this, event, "accessibility_key_filter");
-            Log.i(TAG, "Hardware key " + KeyEvent.keyCodeToString(event.getKeyCode())
+            KiteController.get(this).handle(this, event, "accessibility_key_filter");
+            Log.i(TAG, "Kite control key " + KeyEvent.keyCodeToString(event.getKeyCode())
                     + " scan=" + event.getScanCode() + " action=" + event.getAction()
                     + " device=" + event.getDeviceId());
             sendBroadcast(new android.content.Intent(MainActivity.ACTION_UPDATED).setPackage(getPackageName()));
