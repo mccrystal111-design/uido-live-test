@@ -6,7 +6,7 @@ on:
     branches:
       - main
     paths:
-      - KITE_MEDIA_BRIDGE_BUILD_TRIGGER.txt
+      - KiteMediaBridge/BUILD_TRIGGER.txt
 
 permissions:
   contents: read
@@ -37,12 +37,6 @@ jobs:
         run: |
           yes | sdkmanager --licenses >/dev/null || true
           yes | sdkmanager "platforms;android-35" "build-tools;35.0.0" >/dev/null
-
-      - name: Extract standalone Android project
-        run: |
-          unzip -q Kite-Media-Bridge-Source.zip
-          test -f KiteMediaBridge/app/src/main/AndroidManifest.xml
-          printf 'source_commit=%s\napp_id=com.kite.mediabridge\napp_name=Kite Media Bridge\n' "$SOURCE_COMMIT" > KiteMediaBridge/build-info.txt
 
       - name: Install Gradle 8.13
         run: |
